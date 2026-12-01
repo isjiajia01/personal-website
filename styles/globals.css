@@ -8,9 +8,27 @@
   --motion-link: 150ms;
   --motion-in: 160ms;
   --motion-out: 100ms;
-  --motion-page: 500ms;
   --motion-mask: 360ms;
-  --motion-leave: 200ms;
+  /* Entrance tokens (2026-12). Durations already include speed; the dev tuning panel
+     (components/dev/motion-panel-mount.tsx) rewrites them live. */
+  --m-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --m-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --m-page-dur: 240ms; /* incoming blocks: transform */
+  --m-page-fade: 160ms; /* incoming blocks: opacity, done before the move settles */
+  --m-page-offset: 8px;
+  --m-page-stagger: 30ms; /* blocks 30ms apart, at most eight steps, then the rest together */
+  --m-page-lead: 20ms;
+  --m-page-leave: 120ms;
+  --m-tip-dur: 140ms;
+  --m-tip-fade: 100ms;
+  --m-tip-offset: 4px;
+  --m-tip-scale: 0.97;
+  --m-tip-leave: 140ms;
+  --m-pill-squash: 0.86;
+  --m-pill-offset: 6px;
+  --m-pill-ease: cubic-bezier(0.2, 1.45, 0.35, 1);
+  --m-pill-dur: 360ms;
+  --m-pill-fade: 170ms;
   --content-w: 592px;
   --page-bg: #eeede8; /* a shade below the cream paper so the sheet lifts off it */
   --paper-bg: #fffdf8; /* warm cream, brighter than the page so the sheet lifts off it */
@@ -133,23 +151,38 @@ time {
   }
 }
 
-/* Content rise: opacity + 20px translate + 1.5px blur, 500ms ease-snap, 60+40i ms stagger.
-   Defined only for no-preference and screen, so the base state is always final and visible. */
-@keyframes rise {
+/* Content rise (2j + 2h): blocks come 8px up (or 8px from the side the visitor travels toward,
+   html[data-travel]) over 240ms, opacity in 160ms so they are fully shown before they settle;
+   20 + 30i ms apart, at most eight steps. Screen only, so the base state is always final and visible. */
+@keyframes rise-move {
+  from {
+    transform: var(--rise-from, translateY(var(--m-page-offset)));
+  }
+}
+@keyframes rise-fade {
   from {
     opacity: 0;
-    transform: translateY(20px);
-    filter: blur(1.5px);
+  }
+}
+html[data-travel="next"] {
+  --rise-from: translateX(var(--m-page-offset));
+}
+html[data-travel="prev"] {
+  --rise-from: translateX(calc(-1 * var(--m-page-offset)));
+}
+
+@media screen {
+  .rise,
+  .stagger > * > *:not(.rise-own) {
+    animation:
+      rise-move var(--m-page-dur) var(--m-ease) backwards,
+      rise-fade var(--m-page-fade) ease backwards;
+    animation-delay: calc(var(--m-page-lead) + var(--m-page-stagger) * min(var(--i, 0), 8));
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   @media screen {
-    .rise,
-    .stagger > * > *:not(.rise-own) {
-      animation: rise var(--motion-page) var(--ease-snap) backwards;
-      animation-delay: calc(60ms + 40ms * min(var(--i, 0), 9));
-    }
 
     .stagger > * > :nth-child(2) { --i: 1; }
     .stagger > * > :nth-child(3) { --i: 2; }
@@ -166,22 +199,47 @@ time {
   }
 }
 
-@media (prefers-reduced-motion: reduce), print {
+/* Reduced motion: nothing moves, squashes or bounces; things only fade (opacity transitions stay,
+   the content rise keeps its fade). Print: nothing animates. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-name: none !important;
+    transition-property: opacity !important;
+    scroll-behavior: auto !important;
+  }
+  .rise,
+  .stagger > * > *:not(.rise-own) {
+    animation-name: rise-fade !important;
+    animation-duration: var(--m-page-fade) !important;
+  }
+}
+@media print {
   *,
   ::before,
   ::after {
     animation: none !important;
     transition: none !important;
-    scroll-behavior: auto !important;
   }
 }
 
 /* Departure fade (route-transition.tsx): the page's words (main + footer) fade out on the
    paper while the nav, the sheet and the contour map stay; the new page then rises in with
    the usual stagger. Only while a transition runs; reduced motion skips it in JS. */
+/* 2j out: 120ms ease-in, 8px away from the direction of travel (up when there is none). */
 .paper[data-leaving] :is(main, footer) {
   opacity: 0;
-  transition: opacity var(--motion-leave) ease-out;
+  translate: var(--leave-to, 0 calc(-1 * var(--m-page-offset)));
+  transition:
+    opacity var(--m-page-leave) var(--m-ease-in),
+    translate var(--m-page-leave) var(--m-ease-in);
+}
+html[data-travel="next"] .paper[data-leaving] :is(main, footer) {
+  --leave-to: calc(-1 * var(--m-page-offset)) 0;
+}
+html[data-travel="prev"] .paper[data-leaving] :is(main, footer) {
+  --leave-to: var(--m-page-offset) 0;
 }
 
 /* Contour lines behind the paper (components/contour-background.tsx, lib/contours.ts).
@@ -372,30 +430,29 @@ time {
   }
 }
 
-/* Org annotation: 180ms in (blur 1.5px + 4px), 120ms out */
+/* Org annotation (2f): from the link below it, origin on the link's side (--tip-origin, set in
+   org-link.tsx), 4px toward it and scale(.97); transform 140ms, opacity 100ms, no bounce.
+   Out: 140ms ease-in back toward the link. Transitions, so a quick re-open turns around mid-way. */
 .org-tooltip {
   visibility: hidden;
   opacity: 0;
-  filter: blur(1px);
-  transform: translateY(4px);
+  transform-origin: var(--tip-origin, 12px 100%);
+  transform: translateY(var(--m-tip-offset)) scale(var(--m-tip-scale));
   pointer-events: none;
   transition:
-    opacity 120ms ease-out,
-    filter 120ms ease-out,
-    transform 0s linear 120ms,
-    visibility 0s linear 120ms;
+    opacity var(--m-tip-leave) var(--m-ease-in),
+    transform var(--m-tip-leave) var(--m-ease-in),
+    visibility 0s linear var(--m-tip-leave);
 }
 
 .org-tooltip[data-state="open"] {
   visibility: visible;
   opacity: 1;
-  filter: blur(0);
-  transform: translateY(0);
+  transform: none;
   pointer-events: auto;
   transition:
-    opacity 180ms cubic-bezier(0.25, 0.1, 0.25, 1),
-    filter 180ms cubic-bezier(0.25, 0.1, 0.25, 1),
-    transform 180ms cubic-bezier(0.25, 0.1, 0.25, 1);
+    opacity var(--m-tip-fade) ease,
+    transform var(--m-tip-dur) var(--m-ease);
 }
 
 .org-tooltip[data-state="open"][data-source="focus"] {
@@ -405,9 +462,7 @@ time {
 @media (prefers-reduced-motion: reduce) {
   .org-tooltip,
   .org-tooltip[data-state="open"] {
-    transition: none;
     transform: none;
-    filter: none;
   }
 }
 
@@ -552,11 +607,14 @@ time {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   opacity: 0;
-  scale: 0.85;
+  /* 2a, small: opens down-right from the pointer, squashed along the way it opens, a small bounce */
+  scale: 0.96 var(--m-pill-squash);
+  translate: calc(-0.66 * var(--m-pill-offset)) calc(-1 * var(--m-pill-offset));
   transform-origin: 0 0;
   transition:
-    opacity var(--motion-out) var(--ease-snap),
-    scale var(--motion-in) var(--ease-snap);
+    opacity var(--motion-out) var(--m-ease-in),
+    scale var(--motion-out) var(--m-ease-in),
+    translate var(--motion-out) var(--m-ease-in);
 }
 
 .cursor-ready .cursor-dot {
@@ -583,7 +641,11 @@ time {
 .cursor-ready.cursor-label .cursor-pill {
   opacity: 1;
   scale: 1;
-  transition-duration: var(--motion-in);
+  translate: 0 0;
+  transition:
+    opacity var(--m-pill-fade) ease,
+    scale var(--m-pill-dur) var(--m-pill-ease),
+    translate var(--m-pill-dur) var(--m-pill-ease);
 }
 
 .cursor-ready.cursor-native .cursor-dot {

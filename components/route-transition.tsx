@@ -3,11 +3,35 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-// Departure fade: the page's words (main + footer) fade out on the paper while the nav, the
-// sheet and the contour map stay put; we navigate once they are gone, then clear the flag
-// ~60ms after the new pathname commits so the existing CSS entrance (rise + stagger) plays.
-const FADE_MS = 200; // keep in sync with --motion-leave in globals.css
+// Departure (2j): the page's words (main + footer) fade out on the paper and move 8px away from
+// the direction of travel (html[data-travel], from the order of the main nav: Home < Work < About)
+// while the nav, the sheet and the contour map stay put; we navigate once they are gone, then clear
+// the flag ~60ms after the new pathname commits so the CSS entrance (rise + stagger) plays from the
+// same side. The leave time is the --m-page-leave token (globals.css).
 const SETTLE_MS = 60;
+const TRAVEL_MS = 1200; // drop html[data-travel] once the entrance is over, so later rises are vertical
+
+const leaveMs = () => {
+  const v = getComputedStyle(document.documentElement).getPropertyValue("--m-page-leave").trim();
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? (v.endsWith("ms") ? n : v.endsWith("s") ? n * 1000 : n) : 120;
+};
+
+/** +1 when the target sits after the current page in the main nav, -1 before it, 0 when unknown. */
+const travel = (target: string): number => {
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Main"] a[href]'));
+  const idx = (path: string) => {
+    let best = -1, len = -1;
+    links.forEach((a, i) => {
+      const p = norm(new URL(a.href, window.location.href).pathname);
+      if ((path === p || path.startsWith(p + "/")) && p.length > len) { best = i; len = p.length; }
+    });
+    return best;
+  };
+  const from = idx(norm(window.location.pathname)), to = idx(norm(target));
+  return from < 0 || to < 0 || from === to ? 0 : Math.sign(to - from);
+};
+let travelTimer: number | undefined;
 const FAILSAFE_MS = 3000; // after navigate(): never leave the page faded longer than this
 
 const norm = (p: string) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
@@ -126,8 +150,13 @@ export function RouteTransition({
       navigated: false,
     };
     run.current = r;
+    const dir = travel(url.pathname);
+    window.clearTimeout(travelTimer);
+    if (dir) document.documentElement.dataset.travel = dir > 0 ? "next" : "prev";
+    else delete document.documentElement.dataset.travel;
+    travelTimer = window.setTimeout(() => { delete document.documentElement.dataset.travel; }, TRAVEL_MS);
     setLeaving(true);
-    r.navTimer = window.setTimeout(() => navigate(r), FADE_MS);
+    r.navTimer = window.setTimeout(() => navigate(r), leaveMs());
   };
 
   return (

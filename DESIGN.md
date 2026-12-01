@@ -27,13 +27,13 @@ Work index row: serif title (+ ↗ if external) · dotted leader · kind (`kind`
 ## Motion (all CSS; one token set)
 | What | Spec | Reference evidence |
 |---|---|---|
-| Content rise | opacity 0→1, translateY 20px→0, blur 1.5px→0, 500ms `cubic-bezier(.23,1,.32,1)`, fill backwards | nav item transition, `home-content-rise` 0.5s |
-| Stagger | delay = 60 + 40·i ms, i capped at 9 | nav items `60+40*r` |
+| Content rise | superseded 2026-12-01, see Entrances below | nav item transition, `home-content-rise` 0.5s |
+| Stagger | superseded 2026-12-01: 20 + 30·i ms, i capped at 8 | nav items `60+40*r` |
 | Route change | template remounts → same stagger on page blocks (enter only) | ~400ms nav transitions |
 | Departure mask | fixed `--paper-bg` panel, z55, `calc(100%+48px)` wide, 48px gradient lead edge; sweeps from right (next) / left (prev, by Home<Works<About) 360ms ease-snap; navigate when covered, remove 60ms after pathname commit (3s failsafe). Internal portfolio links only; skipped for modifier/middle/hash/same-path/external/download/target, browser back, product routes, reduced motion (checked at click and live) | reference mask, phases idle/preparing/covering |
 | Colour hover | 150ms ease-snap, rose | link transitions |
 | Press | `scale(.97)` 150ms on inline-block links | `active:scale-[0.97]` |
-| Org annotation | 180ms `cubic-bezier(.25,.1,.25,1)`, blur 1.5px + 4px rise; exit 120ms | tooltip `initial/animate/exit` |
+| Org annotation | superseded 2026-12-01, see Entrances below | tooltip `initial/animate/exit` |
 Reduced motion (`prefers-reduced-motion: reduce`) and print: `animation`/`transition` none, no scale, no smooth scroll.
 
 ## Acceptance
@@ -59,3 +59,15 @@ The old single-scale lit grain read as stucco and, multiplied over white, greyed
 - Phones: the language link stays on the nav row (no forced wrap); the strip above the paper shows one still contour frame (no loop on `max-width: 767px` or coarse pointers).
 - Route change: the paper-coloured departure mask is replaced by a 200ms fade of `main` + `footer` (`--motion-leave`, `.paper[data-leaving]`); nav, sheet and map stay, the new page rises in as before. Same link filters and reduced-motion handling as the mask had.
 - About page: dropped the casual sign-off line.
+
+## Entrances (2026-12-01)
+Every value is a `--m-*` token in `styles/globals.css`; movement, deformation and opacity work together, and opacity always finishes first.
+| What | Spec |
+|---|---|
+| Content rise (route change, first load) | `translateY(8px)` → 0 over 240ms `cubic-bezier(.22,1,.36,1)`, opacity 160ms ease; delay 20 + 30·i ms, i capped at 8. No blur. After a nav click the blocks come 8px from the side the visitor travels toward (`html[data-travel]`, order of the main nav: Home < Notes < Lab < About). |
+| Departure | main + footer fade out over 120ms ease-in and move 8px away from the direction of travel (up when there is none); then navigate. Replaces the 200ms opacity-only fade. |
+| Org annotation | origin on the link's side at the bottom edge (`--tip-origin`), from 4px toward the link and `scale(.97)`; transform 140ms, opacity 100ms, no bounce. Out: 140ms ease-in back toward the link. Transitions, so a quick re-hover turns around mid-way. Keyboard focus still shows it at once. |
+| Cursor pill | opens down-right from the pointer: `scale(.96, .86)` + 6px back toward it, 360ms `cubic-bezier(.2,1.45,.35,1)` (≈6.6% past), opacity 170ms; out 100ms ease-in. |
+| Reduced motion | nothing moves, squashes or bounces: transitions are limited to opacity and the content rise keeps only its fade. Print: nothing animates. |
+| Tuning panel | `components/dev/` — rendered only when `NODE_ENV` is development (the import is folded away in builds; webpack still writes an unreferenced chunk file that no page loads). Tabs Page / Tooltip / Cursor pill, a slider per value with the default marked, Speed, 1x / 0.25x, Replay (also on slider release), Reset, the curve with its overshoot peak, Copy tokens. |
+Lab demos keep their own motion.

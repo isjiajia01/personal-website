@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { CustomCursor } from "../components/custom-cursor";
 import { ContourBackground } from "../components/contour-background";
+import { MotionPanelMount } from "../components/dev/motion-panel-mount";
 import "../styles/globals.css";
 
 const allo = localFont({
@@ -41,6 +42,7 @@ export function SharedRootLayout({
         <ContourBackground />
         <CustomCursor />
         {children}
+        {process.env.NODE_ENV === "development" && <MotionPanelMount />}
       </body>
     </html>
   );

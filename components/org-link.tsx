@@ -111,7 +111,12 @@ export function OrgLink({
       </a>
       <span
         ref={tooltipRef}
-        style={{ left: `${tooltipLeft}px`, maxWidth: "calc(100vw - 2rem)" }}
+        style={{
+          left: `${tooltipLeft}px`,
+          maxWidth: "calc(100vw - 2rem)",
+          // Grow from the link: origin at the link's start, on the bottom edge that faces it.
+          ["--tip-origin" as string]: `${-tooltipLeft + 12}px 100%`,
+        }}
         id={tooltipId}
         role="tooltip"
         onPointerEnter={() => show("pointer")}
