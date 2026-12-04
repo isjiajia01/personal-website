@@ -16,12 +16,16 @@ export function EmbedDemo({
   tile = false,
   paused = false,
   near = true,
+  poster,
 }: {
   src: string;
   title: string;
   tile?: boolean;
   paused?: boolean;
   near?: boolean;
+  // A page on another origin cannot be held on a frame, so its tile shows this instead
+  // and only mounts the frame while the tile is in play.
+  poster?: React.ReactNode;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const lab = paused ? "hold" : "play";
@@ -37,7 +41,7 @@ export function EmbedDemo({
       onPointerEnter={tile ? undefined : () => root().classList.remove("cursor-ready")}
       onPointerLeave={tile ? undefined : () => root().classList.add("cursor-ready")}
     >
-      {!(tile && !near) && (
+      {tile && poster && paused ? poster : !(tile && !near) && (
       <iframe
         ref={frame}
         src={src}

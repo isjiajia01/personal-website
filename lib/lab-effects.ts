@@ -19,6 +19,15 @@ export type LabEffect = {
 
 export const labEffects: LabEffect[] = [
   {
+    slug: "wrapped-study",
+    title: "Wrapped ’26 study",
+    date: "Dec 2026",
+    tags: "HTML · CSS · design tokens",
+    summary: "Dhaiwat10's unofficial design system for Spotify Wrapped 2026, measured frame by frame from one screen recording: swipeable story screens, trading card, record crate, card pack and easing curves. Shown live from wrapped.dhaiwat.com; scroll inside it.",
+    layout: { cols: "sm:col-span-4 sm:mt-10 max-sm:w-[74%]", aspect: "aspect-[3/4]", tilt: 1.1 },
+    repo: "https://github.com/Dhaiwat10/spotify-wrapped-design-language",
+  },
+  {
     slug: "ascii-sky",
     title: "ASCII sky",
     date: "Nov 2026",
@@ -33,7 +42,7 @@ export const labEffects: LabEffect[] = [
     date: "Nov 2026",
     tags: "React · CSS 3D · gestures",
     summary: "An endless shelf of spines, after SeaThru's shelf view. The front book turns to show its cover and leans toward the pointer. Drag, scroll sideways or use ← →; click the cover.",
-    layout: { cols: "sm:col-span-4 sm:mt-28 max-sm:w-[80%]", aspect: "aspect-[4/5]", tilt: 1.2 },
+    layout: { cols: "sm:col-span-4 max-sm:w-[80%]", aspect: "aspect-[4/5]", tilt: 1.2 },
     repo: "https://github.com/isjiajia01/personal-website/blob/main/components/lab/bookshelf-demo.tsx",
   },
   {
@@ -51,7 +60,7 @@ export const labEffects: LabEffect[] = [
     date: "Nov 2026",
     tags: "React · CSS · gestures",
     summary: "Notifications slide in with a touch of motion blur and stack behind each other. Swipe to dismiss.",
-    layout: { cols: "sm:col-span-4 sm:col-start-5 sm:mt-16 max-sm:w-[74%]", aspect: "aspect-[3/4]", tilt: 1.1 },
+    layout: { cols: "sm:col-span-4 sm:col-start-9 sm:mt-16 max-sm:w-[74%]", aspect: "aspect-[3/4]", tilt: 1.1 },
     repo: "https://github.com/isjiajia01/personal-website/blob/main/components/lab/toast-demo.tsx",
   },
   {
@@ -60,7 +69,7 @@ export const labEffects: LabEffect[] = [
     date: "Oct 2026",
     tags: "WebGL2 · painterly",
     summary: "A procedural painted-gradient sky with brush dabs, from-scratch approximation of a meadow hero. Move the mouse.",
-    layout: { cols: "sm:col-span-3 sm:col-start-10 max-sm:w-[58%]", aspect: "aspect-[3/4]", tilt: -0.9 },
+    layout: { cols: "sm:col-span-3 sm:mt-10 max-sm:w-[58%]", aspect: "aspect-[3/4]", tilt: -0.9 },
     repo: "https://github.com/isjiajia01/painterly-sky",
   },
   {
@@ -69,7 +78,7 @@ export const labEffects: LabEffect[] = [
     date: "Oct 2026",
     tags: "Canvas · ASCII · scenes",
     summary: "A koi pond, manta rays and deep-sea jellyfish drawn with characters. Keys 1/2/3 switch scene, S switches style, click to feed or ripple.",
-    layout: { cols: "sm:col-span-7 sm:col-start-2 sm:mt-4", aspect: "aspect-[16/10]", tilt: 0.8 },
+    layout: { cols: "sm:col-span-6 sm:col-start-4 sm:mt-4", aspect: "aspect-[16/10]", tilt: 0.8 },
     repo: "https://github.com/isjiajia01/ascii-ocean",
   },
   {
