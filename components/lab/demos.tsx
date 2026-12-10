@@ -4,6 +4,7 @@ import { ToastDemo } from "./toast-demo";
 import { EmbedDemo } from "./embed-demo";
 import { BookshelfDemo } from "./bookshelf-demo";
 import { AsciiSkyDemo } from "./ascii-sky-demo";
+import { LivingAsciiDemo } from "./living-ascii-demo";
 
 const embed = (src: string, title: string, poster?: React.ReactNode) =>
   function Embedded({ paused, near }: LabDemoProps) {
@@ -28,6 +29,7 @@ const wrappedPoster = (
 export type LabDemoProps = { paused?: boolean; near?: boolean };
 
 export const labDemos: Record<string, ComponentType<LabDemoProps>> = {
+  "living-ascii": LivingAsciiDemo,
   "ascii-sky": AsciiSkyDemo,
   bookshelf: BookshelfDemo,
   "dither-clouds": DitherDemo,

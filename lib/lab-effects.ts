@@ -19,12 +19,21 @@ export type LabEffect = {
 
 export const labEffects: LabEffect[] = [
   {
+    slug: "living-ascii",
+    title: "Living ASCII",
+    date: "Dec 2026",
+    tags: "WebGL2 · three.js · ASCII",
+    summary: "Yusen's living-ascii, running live: a still photo of grass rebuilt as tens of thousands of strands that sway like a school of fish, then drawn as 5×7 stroke glyphs that turn with the strand beneath them. It loops seamlessly every 12 seconds. Switch to the bare strands, or drop in your own image; it never leaves your browser.",
+    layout: { cols: "sm:col-span-5", aspect: "aspect-[4/5]", tilt: -1 },
+    repo: "https://github.com/yusen-dev/living-ascii",
+  },
+  {
     slug: "wrapped-study",
     title: "Wrapped ’26 study",
     date: "Dec 2026",
     tags: "HTML · CSS · design tokens",
     summary: "Dhaiwat10's unofficial design system for Spotify Wrapped 2026, measured frame by frame from one screen recording: swipeable story screens, trading card, record crate, card pack and easing curves. Shown live from wrapped.dhaiwat.com; scroll inside it.",
-    layout: { cols: "sm:col-span-4 sm:mt-10 max-sm:w-[74%]", aspect: "aspect-[3/4]", tilt: 1.1 },
+    layout: { cols: "sm:col-span-4 sm:col-start-8 sm:mt-16 max-sm:w-[74%]", aspect: "aspect-[3/4]", tilt: 1.1 },
     repo: "https://github.com/Dhaiwat10/spotify-wrapped-design-language",
   },
   {
