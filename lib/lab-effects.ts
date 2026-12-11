@@ -19,6 +19,15 @@ export type LabEffect = {
 
 export const labEffects: LabEffect[] = [
   {
+    slug: "projector-hero",
+    title: "Projector hero",
+    date: "Dec 2026",
+    tags: "CSS gradients · Canvas · film grain",
+    summary: "The opening screen of orbstudio.ai, rebuilt from scratch with my own copy: a two-tone headline over film grain, and a projector beam with dust drifting in it. Their beam is a heavy scene that often does not show at all, so this one is two CSS gradients and a small canvas of dust that stops when nobody is looking. Move the pointer to swing the beam.",
+    layout: { cols: "sm:col-span-8 sm:col-start-2", aspect: "aspect-[16/10]", tilt: -0.8 },
+    repo: "https://github.com/isjiajia01/personal-website/blob/main/public/lab-embed/projector-hero/index.html",
+  },
+  {
     slug: "wrapped-study",
     title: "Wrapped ’26 study",
     date: "Dec 2026",

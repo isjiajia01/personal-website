@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projector hero</title>
+<!--
+  Projector hero: a study of the opening screen of orbstudio.ai, written from scratch.
+  Layout, type scale and motion follow the reference; the copy, mark, glyphs and code are mine,
+  and no asset of theirs is used. Their beam is a heavy scene that often does not render at all,
+  so this one is cheap on purpose:
+  - the beam and its haze are CSS gradients on one composited layer (still frame = fallback);
+  - dust in the beam is a small 2D canvas at 1x, about 90 motes, capped at 30 fps;
+  - everything stops while the frame is off screen, the tab is hidden, the Lab tile is held
+    (../hold.js), or the visitor pauses it; reduced motion draws one still frame.
+  ?theme=dark or ?theme=light overrides the system colour scheme.
+-->
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #121110;
+    --bg-lift: #1a1816;
+    --ink: #ffffff;
+    --ink-2: #b6aa9b;
+    --sub: #a29d97;
+    --muted: #6d6964;
+    --logo: #8f8a84;
+    --nav: #d7d3ce;
+    --btn-bg: #ffffff;
+    --btn-ink: #121110;
+    --btn2-bg: rgb(255 255 255 / 0.11);
+    --btn2-ink: #f3f1ee;
+    --rule: rgb(255 255 255 / 0.22);
+    --beam: 255 236 206;
+    --beam-core: 0.16;
+    --beam-haze: 0.06;
+    --mote: 255 240 215;
+    --grain-blend: overlay;
+    --grain-alpha: 0.16;
+    --vignette: rgb(0 0 0 / 0.6);
+    --swing: 0deg;
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  /* Day: a matinee. Warm paper instead of a dark room, the beam reads as low sun. */
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      color-scheme: light;
+      --bg: #ebe7e0; --bg-lift: #f3f0ea; --ink: #161514; --ink-2: #8a7864; --sub: #6a645d;
+      --muted: #8f8982; --logo: #6f6963; --nav: #3b3835; --btn-bg: #161514; --btn-ink: #f6f3ee;
+      --btn2-bg: rgb(0 0 0 / 0.07); --btn2-ink: #161514; --rule: rgb(0 0 0 / 0.2);
+      --beam: 214 168 92; --beam-core: 0.2; --beam-haze: 0.08; --mote: 150 110 50;
+      --grain-blend: multiply; --grain-alpha: 0.1; --vignette: rgb(120 100 80 / 0.22);
+    }
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #ebe7e0; --bg-lift: #f3f0ea; --ink: #161514; --ink-2: #8a7864; --sub: #6a645d;
+    --muted: #8f8982; --logo: #6f6963; --nav: #3b3835; --btn-bg: #161514; --btn-ink: #f6f3ee;
+    --btn2-bg: rgb(0 0 0 / 0.07); --btn2-ink: #161514; --rule: rgb(0 0 0 / 0.2);
+    --beam: 214 168 92; --beam-core: 0.2; --beam-haze: 0.08; --mote: 150 110 50;
+    --grain-blend: multiply; --grain-alpha: 0.1; --vignette: rgb(120 100 80 / 0.22);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(120% 90% at 50% 40%, var(--bg-lift), var(--bg) 70%);
+    color: var(--ink);
+    font-family: Inter, "Inter Variable", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- the room: beam, haze, dust, grain, vignette ---------- */
+  .room { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .beam {
+    position: absolute; inset: 0;
+    transform: rotate(var(--swing));
+    transform-origin: 16% -12%;
+    will-change: transform;
+    opacity: 0;
+    animation: lamp 1.8s 0.2s var(--ease) forwards;
+  }
+  .beam::before, .beam::after { content: ""; position: absolute; inset: 0; }
+  /* the core cone */
+  .beam::before {
+    background: conic-gradient(from 0deg at 16% -12%,
+      transparent 112deg,
+      rgb(var(--beam) / calc(var(--beam-core) * 0.35)) 119deg,
+      rgb(var(--beam) / var(--beam-core)) 126deg,
+      rgb(var(--beam) / calc(var(--beam-core) * 0.7)) 131deg,
+      rgb(var(--beam) / calc(var(--beam-core) * 0.25)) 137deg,
+      transparent 143deg);
+    -webkit-mask-image: radial-gradient(circle at 16% -12%, #000 8%, rgb(0 0 0 / 0.75) 45%, transparent 105%);
+            mask-image: radial-gradient(circle at 16% -12%, #000 8%, rgb(0 0 0 / 0.75) 45%, transparent 105%);
+    animation: flicker 2.4s steps(1) infinite;
+  }
+  /* wide haze around it */
+  .beam::after {
+    background: conic-gradient(from 0deg at 16% -12%,
+      transparent 96deg,
+      rgb(var(--beam) / var(--beam-haze)) 124deg,
+      transparent 156deg);
+    -webkit-mask-image: radial-gradient(circle at 16% -12%, #000 5%, transparent 95%);
+            mask-image: radial-gradient(circle at 16% -12%, #000 5%, transparent 95%);
+  }
+  /* where the screen catches the light, off frame at bottom right */
+  .spill {
+    position: absolute; right: -18%; bottom: -30%; width: 70%; height: 70%;
+    background: radial-gradient(closest-side, rgb(var(--beam) / calc(var(--beam-haze) * 1.4)), transparent);
+    opacity: 0; animation: lamp 2.4s 0.6s var(--ease) forwards;
+  }
+  #dust { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; animation: lamp 2s 0.8s var(--ease) forwards; }
+  .grain {
+    position: absolute; inset: -60px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: var(--grain-blend);
+    opacity: var(--grain-alpha);
+    animation: grain 0.9s steps(1) infinite;
+  }
+  .vignette { position: absolute; inset: 0; background: radial-gradient(ellipse 85% 80% at 50% 48%, transparent 45%, var(--vignette)); }
+
+  @keyframes lamp { to { opacity: 1; } }
+  /* a projector's flicker: small, uneven, about 10 changes in 2.4s */
+  @keyframes flicker {
+    0% { opacity: 1; } 9% { opacity: 0.93; } 15% { opacity: 1; } 31% { opacity: 0.96; } 38% { opacity: 1; }
+    52% { opacity: 0.9; } 57% { opacity: 0.98; } 71% { opacity: 1; } 83% { opacity: 0.94; } 90% { opacity: 1; }
+  }
+  @keyframes grain {
+    0% { transform: translate(0, 0); } 12% { transform: translate(-23px, 11px); } 25% { transform: translate(17px, -29px); }
+    37% { transform: translate(-41px, -7px); } 50% { transform: translate(29px, 23px); } 62% { transform: translate(-11px, 37px); }
+    75% { transform: translate(43px, -13px); } 87% { transform: translate(-31px, -37px); }
+  }
+  .still .beam::before, .still .grain, .still .bars i { animation-play-state: paused; }
+
+  /* ---------- chrome ---------- */
+  header {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: clamp(10px, 1.9vw, 26px) clamp(14px, 2.3vw, 32px);
+    font-size: clamp(10px, 1.05vw, 15px);
+    color: var(--nav);
+  }
+  .brand { display: flex; align-items: center; gap: 0.75em; color: var(--ink); }
+  .brand b { font-size: 1.5em; font-weight: 800; letter-spacing: -0.06em; line-height: 1; }
+  .brand span { padding-left: 0.75em; border-left: 1px solid var(--rule); line-height: 1.1; opacity: 0.85; }
+  .links { display: flex; gap: 2em; }
+  .right { display: flex; align-items: center; gap: 1.1em; }
+  .pill { background: var(--btn-bg); color: var(--btn-ink); border-radius: 999px; padding: 0.5em 0.95em; font-weight: 500; }
+  .menu { display: none; width: 1.6em; height: 0.75em; border-block: 1.5px solid var(--ink); }
+
+  main {
+    position: relative; z-index: 2;
+    flex: 1; min-height: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    padding: 0 6vw;
+    margin-top: 4vh;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(28px, 6.25vw, 104px);
+    font-weight: 600;
+    letter-spacing: -0.048em;
+    line-height: 0.94;
+  }
+  h1 span { display: block; }
+  h1 span + span { color: var(--ink-2); }
+  .sub {
+    margin: 0.95em 0 0;
+    max-width: 25em;
+    font-size: clamp(11px, 1.33vw, 20px);
+    line-height: 1.45;
+    color: var(--sub);
+    letter-spacing: -0.01em;
+  }
+  .ctas { display: flex; gap: 0.75em; margin-top: 1.75em; font-size: clamp(10px, 1.1vw, 16px); }
+  .ctas a {
+    display: inline-flex; align-items: center; height: 2.75em; padding: 0 1.3em; border-radius: 999px;
+    text-decoration: none; font-weight: 500;
+    transition: transform 150ms var(--ease), background-color 150ms var(--ease);
+  }
+  .ctas a:active { transform: scale(0.97); }
+  .ctas a:focus-visible, .toggle:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 3px; }
+  .primary { background: var(--btn-bg); color: var(--btn-ink); }
+  .secondary { background: var(--btn2-bg); color: var(--btn2-ink); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .secondary:hover { background: color-mix(in srgb, var(--btn2-bg), var(--btn2-ink) 8%); }
+
+  .tools {
+    position: relative; z-index: 2;
+    text-align: center;
+    padding-bottom: clamp(12px, 5.5vh, 56px);
+    font-size: clamp(9px, 1.08vw, 16px);
+  }
+  .tools p { margin: 0 0 1em; font-size: 0.8em; color: var(--muted); }
+  .tools ul { display: flex; justify-content: center; gap: 2em; margin: 0; padding: 0; list-style: none; color: var(--logo); }
+  .tools li { display: flex; align-items: center; gap: 0.45em; }
+  .tools svg { width: 1em; height: 1em; }
+
+  .toggle {
+    position: absolute; z-index: 3; left: clamp(12px, 2.8vw, 40px); bottom: clamp(12px, 4.2vh, 40px);
+    width: clamp(26px, 2.75vw, 40px); aspect-ratio: 1; border-radius: 50%;
+    border: 1px solid var(--rule); background: var(--btn2-bg); color: var(--ink);
+    display: grid; place-items: center; cursor: pointer; padding: 0;
+  }
+  .bars { display: flex; align-items: center; gap: 2px; height: 36%; }
+  .bars i { width: 1.5px; height: 100%; background: currentColor; border-radius: 1px; transform-origin: 50% 50%; animation: eq 1.1s ease-in-out infinite; }
+  .bars i:nth-child(2) { animation-delay: -0.4s; } .bars i:nth-child(3) { animation-delay: -0.75s; } .bars i:nth-child(4) { animation-delay: -0.2s; }
+  @keyframes eq { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+  .credit {
+    position: absolute; z-index: 3; right: clamp(12px, 2.3vw, 32px); bottom: clamp(12px, 4.2vh, 40px);
+    font-size: clamp(8px, 0.8vw, 11px); color: var(--muted); text-decoration: none; letter-spacing: 0.01em;
+  }
+  .credit:hover { color: var(--sub); }
+
+  /* entrance: the lamp warms up, then the title rises out of a soft focus */
+  .rise { opacity: 0; filter: blur(10px); transform: translateY(0.35em); animation: rise 1.1s var(--ease) forwards; animation-delay: var(--d, 0s); }
+  @keyframes rise { to { opacity: 1; filter: blur(0); transform: none; } }
+
+  /* narrow frames: the original's phone layout */
+  @media (max-width: 720px) {
+    .links, .right > span:first-child { display: none; }
+    .menu { display: block; }
+    h1 { font-size: clamp(28px, 10vw, 64px); }
+    .sub { font-size: clamp(11px, 3.4vw, 16px); }
+    .ctas { font-size: clamp(10px, 3.1vw, 15px); }
+    .tools { font-size: clamp(9px, 2.6vw, 14px); }
+    .tools li:nth-child(n + 5) { display: none; }
+  }
+  @media (max-height: 420px) { .tools p { display: none; } .ctas { margin-top: 1.2em; } }
+  @media (max-height: 300px) { .sub { display: none; } .tools { display: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .beam, .spill, #dust { animation: none; opacity: 1; }
+    .beam::before, .grain, .bars i { animation: none; }
+    .rise { animation: none; opacity: 1; filter: none; transform: none; }
+  }
+</style>
+
+<div class="room" aria-hidden="true">
+  <div class="beam"></div>
+  <div class="spill"></div>
+  <canvas id="dust"></canvas>
+  <div class="grain"></div>
+  <div class="vignette"></div>
+</div>
+
+<header aria-hidden="true">
+  <div class="brand"><b>JJ</b><span>Lab</span></div>
+  <div class="links"><span>Home</span><span>Lab</span><span>Notes</span><span>About</span><span>Source</span></div>
+  <div class="right"><span>Résumé</span><span class="pill">Say hi</span><i class="menu"></i></div>
+</header>
+
+<main>
+  <h1>
+    <span class="rise" style="--d: 0.35s">Ideas,</span>
+    <span class="rise" style="--d: 0.5s">now in motion.</span>
+  </h1>
+  <p class="sub rise" style="--d: 0.7s">Sketch it, build it, ship it and tune it. One lab for every experiment, right in your browser.</p>
+  <div class="ctas rise" style="--d: 0.85s">
+    <a class="primary" href="/lab/" target="_top">Browse the lab</a>
+    <a class="secondary" href="https://github.com/isjiajia01/personal-website/blob/main/public/lab-embed/projector-hero/index.html" target="_blank" rel="noopener noreferrer">View source</a>
+  </div>
+</main>
+
+<section class="tools rise" style="--d: 1s" aria-label="Tools">
+  <p>Built with the tools I use</p>
+  <ul>
+    <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/></svg>Canvas</li>
+    <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2.5H4.5v11H6M10 2.5h1.5v11H10"/></svg>CSS</li>
+    <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/></svg>React</li>
+    <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2.5l5.5 10h-11z"/></svg>WebGL</li>
+    <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 11l5-6 5 6"/></svg>Swift</li>
+    <li><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="8" r="2"/><circle cx="10.5" cy="8" r="2"/></svg>Python</li>
+    <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 13.5l4-11h3l4 11"/></svg>Figma</li>
+  </ul>
+</section>
+
+<button class="toggle" type="button" aria-pressed="false" aria-label="Pause motion">
+  <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+</button>
+<a class="credit" href="https://orbstudio.ai/" target="_blank" rel="noopener noreferrer">Hero study after orbstudio.ai</a>
+
+<script src="../hold.js"></script>
+<script>
+(() => {
+  const root = document.documentElement;
+  const theme = new URLSearchParams(location.search).get("theme");
+  if (theme === "dark" || theme === "light") root.dataset.theme = theme;
+
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const canvas = document.getElementById("dust");
+  const ctx = canvas.getContext && canvas.getContext("2d"); // no canvas: the CSS beam stands alone
+  const toggle = document.querySelector(".toggle");
+
+  // Beam geometry, in the same terms as the CSS: source at (16%, -12%), axis at 126deg
+  // (conic degrees: 0 is up, clockwise), core about ±13deg.
+  const SRC_X = 0.16, SRC_Y = -0.12, AXIS = 126, HALF = 13;
+  const N = 90;
+  const FPS = 30;
+
+  let W = 0, H = 0, diag = 1;
+  let swing = 0, swingTarget = 0;
+  let visible = true, userPaused = false;
+  let raf = 0, last = -Infinity;
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+  // Each mote lives in beam coordinates: u across the cone (-1..1), r along it (share of diagonal).
+  const motes = Array.from({ length: N }, () => spawn({}, true));
+  function spawn(m, anywhere) {
+    m.u = rand(-1, 1);
+    m.r = anywhere ? rand(0.12, 1.1) : rand(0.12, 0.3);
+    m.vu = rand(-0.0025, 0.0025);
+    m.vr = rand(0.0004, 0.0016);
+    m.size = rand(0.6, 1.7);
+    m.tw = rand(0, Math.PI * 2);
+    m.tws = rand(0.6, 1.8);
+    return m;
+  }
+
+  function resize() {
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    diag = Math.hypot(W, H);
+    // 1x on purpose: motes are soft dots, extra pixels would cost and show nothing.
+    canvas.width = Math.max(1, Math.round(W));
+    canvas.height = Math.max(1, Math.round(H));
+  }
+
+  const mote = getComputedStyle(root).getPropertyValue("--mote").trim().split(/\s+/).join(",");
+  function draw(t) {
+    ctx.clearRect(0, 0, W, H);
+    const sx = SRC_X * W, sy = SRC_Y * H;
+    for (const m of motes) {
+      if (!reduce) {
+        m.u += m.vu + Math.sin(t * 0.0007 + m.tw) * 0.0006;
+        m.r += m.vr;
+        m.vu += rand(-0.0003, 0.0003);
+        m.vu = Math.max(-0.004, Math.min(0.004, m.vu));
+        if (Math.abs(m.u) > 1.15 || m.r > 1.15) spawn(m, false);
+      }
+      const a = ((AXIS + swing + m.u * HALF) * Math.PI) / 180;
+      const x = sx + Math.sin(a) * m.r * diag;
+      const y = sy - Math.cos(a) * m.r * diag;
+      if (x < -4 || y < -4 || x > W + 4 || y > H + 4) continue;
+      const across = Math.max(0, 1 - m.u * m.u);
+      const along = Math.min(1, m.r * 4) * Math.max(0, 1 - m.r / 1.1);
+      const twinkle = 0.55 + 0.45 * Math.sin(t * 0.001 * m.tws + m.tw);
+      const alpha = across * across * along * twinkle * 0.85;
+      if (alpha < 0.02) continue;
+      ctx.fillStyle = `rgba(${mote},${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, m.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function frame(t) {
+    raf = 0;
+    if (!running()) return;
+    raf = requestAnimationFrame(frame);
+    if (t - last < 1000 / FPS) return;
+    last = t;
+    swing += (swingTarget - swing) * 0.08;
+    root.style.setProperty("--swing", swing.toFixed(2) + "deg");
+    if (ctx) draw(t);
+  }
+  const running = () => !reduce && visible && !userPaused && !document.hidden;
+  function wake() {
+    root.classList.toggle("still", !running());
+    if (running() && !raf) raf = requestAnimationFrame(frame);
+  }
+
+  if (ctx) {
+    resize();
+    draw(0); // a still frame first: it is what reduced motion, a held tile and a paused page show
+    new ResizeObserver(() => { resize(); draw(performance.now()); }).observe(canvas);
+  }
+
+  // Off screen (inside the Lab page too: an iframe's observer sees the top-level viewport).
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; wake(); }).observe(document.body);
+  document.addEventListener("visibilitychange", wake);
+
+  // The pointer swings the projector a few degrees.
+  addEventListener("pointermove", (e) => { swingTarget = (e.clientX / innerWidth - 0.5) * 7; });
+  document.addEventListener("pointerleave", () => { swingTarget = 0; });
+
+  toggle.addEventListener("click", () => {
+    userPaused = !userPaused;
+    toggle.setAttribute("aria-pressed", String(userPaused));
+    toggle.setAttribute("aria-label", userPaused ? "Play motion" : "Pause motion");
+    wake();
+  });
+  if (reduce) toggle.hidden = true;
+
+  wake();
+})();
+</script>
+</html>

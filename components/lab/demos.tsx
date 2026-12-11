@@ -28,6 +28,7 @@ const wrappedPoster = (
 export type LabDemoProps = { paused?: boolean; near?: boolean };
 
 export const labDemos: Record<string, ComponentType<LabDemoProps>> = {
+  "projector-hero": embed("/lab-embed/projector-hero/index.html", "Projector hero"),
   "ascii-sky": AsciiSkyDemo,
   bookshelf: BookshelfDemo,
   "dither-clouds": DitherDemo,
